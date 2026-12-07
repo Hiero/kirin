@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="back_service">Lets Kirin open Recents when Back is pressed twice. It only looks at the Back button. Kirin switches it on and off with that option.</string>
+</resources>

@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kirin, a tiling shell for the AYN Thor</title>
+<meta name="description" content="Kirin puts your AYN Thor's apps side by side in columns on both screens, all from the controller. Inspired by the niri desktop. Free and open source.">
+<link rel="icon" href="media/icon.svg">
+<style>
+  :root {
+    --night: #0a0f1c; --deep: #0f1729; --card: #141e35; --line: #24324f;
+    --ink: #eaf3ff; --soft: #a3b4d0; --ice: #8cc4f5; --violet: #9c7bff; --warn: #ffb86b;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --mono: ui-monospace, "JetBrains Mono", "Cascadia Code", monospace;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  body { margin: 0; background: var(--night); color: var(--ink); font: 17px/1.6 var(--sans); }
+  a { color: var(--ice); }
+  a:focus-visible { outline: 3px solid var(--violet); outline-offset: 3px; border-radius: 6px; }
+  img { max-width: 100%; height: auto; display: block; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
+  h1, h2, h3 { line-height: 1.15; margin: 0; letter-spacing: -.015em; }
+  h1 { font-size: clamp(2.4rem, 5.4vw, 4rem); font-weight: 750; }
+  h2 { font-size: clamp(1.7rem, 3.2vw, 2.4rem); }
+  h3 { font-size: 1.15rem; margin-bottom: 6px; }
+  p { margin: 0 0 1em; }
+  .soft { color: var(--soft); }
+
+  header { position: sticky; top: 0; z-index: 2; background: #000; }
+  header .wrap { display: flex; align-items: center; gap: 8px; height: 56px; }
+  header a { text-decoration: none; color: var(--ink); padding: 5px 14px; border-radius: 18px; font-size: .95rem; }
+  header a:hover { background: var(--card); }
+  header .brand { display: flex; align-items: center; gap: 9px; font-weight: 700; padding-left: 0; margin-right: auto; }
+  header .brand:hover { background: none; }
+  header .brand img { width: 32px; }
+  @media (max-width: 620px) { header .opt { display: none; } }
+
+  .hero { background: radial-gradient(90% 80% at 72% 18%, #29508f 0, #14264d 42%, var(--night) 78%); padding: 72px 0 88px; }
+  .hero .wrap { display: grid; grid-template-columns: 1fr 1.1fr; gap: 56px; align-items: center; }
+  .lead { font-size: 1.2rem; color: #cfdef5; margin: 20px 0 28px; max-width: 32em; }
+  .buttons { display: flex; flex-wrap: wrap; gap: 12px; }
+  .btn { padding: 12px 22px; border-radius: 24px; font-weight: 650; text-decoration: none; background: var(--card); color: var(--ink); border: 1px solid var(--line); }
+  .btn.main { background: var(--violet); border-color: var(--violet); color: #101014; }
+  .btn:hover { filter: brightness(1.12); }
+  .hero small { display: block; margin-top: 20px; color: var(--soft); }
+
+  /* The two screens, sized like the real ones. */
+  .thor { display: grid; justify-items: center; gap: 12px; }
+  .thor div { background: #05070d; border: 1px solid #34456b; border-radius: 18px; padding: 10px; box-shadow: 0 24px 60px rgb(0 0 0 / 45%); }
+  .thor .down { width: 66%; }
+  .thor img { border-radius: 8px; width: 100%; }
+
+  section { padding: 80px 0; }
+  .row { display: grid; grid-template-columns: 1fr 1.5fr; gap: 48px; align-items: center; margin-top: 64px; }
+  .row.flip { grid-template-columns: 1.5fr 1fr; }
+  .row.flip > :first-child { order: 2; }
+  .row > img { border-radius: 14px; border: 1px solid var(--line); }
+  kbd { font: 600 .85em var(--sans); background: #2b3a5c; border-radius: 8px; padding: 2px 9px; white-space: nowrap; }
+  .more { display: grid; grid-template-columns: repeat(3, 1fr); gap: 36px; margin-top: 72px; border-top: 1px solid var(--line); padding-top: 40px; }
+  .more p { margin: 0; color: var(--soft); }
+
+  .deep { background: var(--deep); }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; align-items: start; }
+  .two > *, .row > * { min-width: 0; }
+  ol, ul { padding-left: 1.25em; margin: 18px 0; }
+  li { margin-bottom: 10px; }
+  pre { background: #05070d; border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; overflow-x: auto; font: 14.5px/1.6 var(--mono); margin: 18px 0; }
+  .warning { border: 2px solid var(--warn); border-radius: 16px; padding: 22px 24px; }
+  .warning h3 { color: var(--warn); }
+  .warning p:last-child { margin: 0; }
+  footer { border-top: 1px solid var(--line); padding: 32px 0 48px; color: var(--soft); font-size: .92rem; }
+  footer p { margin: 0 0 8px; }
+
+  @media (max-width: 880px) {
+    .hero { padding: 44px 0 60px; }
+    .hero .wrap, .row, .row.flip, .two, .more { grid-template-columns: 1fr; gap: 28px; }
+    .row.flip > :first-child { order: 0; }
+    section { padding: 56px 0; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <a class="brand" href="#"><img src="media/icon.svg" alt="">Kirin</a>
+    <a class="opt" href="#features">Features</a>
+    <a class="opt" href="#plugins">Plugins</a>
+    <a href="https://github.com/Hiero/kirin/wiki">Docs</a>
+    <a href="https://github.com/Hiero/kirin">GitHub</a>
+  </div>
+</header>
+
+<main>
+  <div class="hero">
+    <div class="wrap">
+      <div>
+        <h1>Two screens.<br>All your apps, side by side.</h1>
+        <p class="lead">Kirin is a tiling shell for the AYN Thor, inspired by the niri desktop. Your apps sit in columns on both screens, and you handle them without letting go of the controller.</p>
+        <div class="buttons">
+          <a class="btn main" href="https://github.com/Hiero/kirin/releases/latest">Download the APK</a>
+          <a class="btn" href="#install">Before you install</a>
+        </div>
+        <small>Only for the AYN Thor with Android 13. Free and open source.</small>
+      </div>
+      <div class="thor">
+        <div><img src="media/columns-top.webp" width="1920" height="1080" alt="Top screen: Settings and Kirin side by side, with a violet border around Kirin"></div>
+        <div class="down"><img src="media/columns-bottom.webp" width="1240" height="1080" alt="Bottom screen: the clock, under Kirin's bar"></div>
+      </div>
+    </div>
+  </div>
+
+  <section id="features">
+    <div class="wrap">
+      <h2>Made for the controller</h2>
+      <div class="row">
+        <div>
+          <h3>Open anything</h3>
+          <p class="soft">Press <kbd>Select</kbd> twice for window mode, then <kbd>Start</kbd>. The launcher sorts your apps into categories, and you can pick favorites, hide apps or search.</p>
+        </div>
+        <img src="media/launcher-top.webp" width="1920" height="1080" loading="lazy" alt="The app launcher with its categories">
+      </div>
+      <div class="row flip">
+        <div>
+          <h3>See both screens at once</h3>
+          <p class="soft">Kirin's own Recents shows every open app, one row per screen, even over a game. Open one, send it to the other screen, or close everything on just one of them.</p>
+        </div>
+        <img src="media/recents-top.webp" width="1920" height="1080" loading="lazy" alt="Recents with a row of previews for each screen">
+      </div>
+      <div class="row">
+        <div>
+          <h3>Type and point</h3>
+          <p class="soft">The bottom screen turns into a keyboard and touchpad for the top one, for browsers, desktop-style apps and emulators.</p>
+        </div>
+        <img src="media/keyboard-bottom.webp" width="1240" height="1080" loading="lazy" alt="The keyboard and touchpad on the bottom screen">
+      </div>
+      <div class="row flip">
+        <div>
+          <h3>Your colors</h3>
+          <p class="soft">Choose the border, the bars and the highlights, or let them follow your wallpaper. Changes show right away.</p>
+        </div>
+        <img src="media/colors.webp" width="1920" height="1080" loading="lazy" alt="Choosing colors, with a preview">
+      </div>
+      <div class="more">
+        <div><h3>Games stay games</h3><p>Games and emulators open fullscreen as always, and the bars get out of the way.</p></div>
+        <div><h3>A quiet home screen</h3><p>If you like, Kirin is your home too: the wallpaper, the bars and a small dock.</p></div>
+        <div><h3>Easy to leave</h3><p>Hold <kbd>L3</kbd> + <kbd>R3</kbd> for 2 seconds and your apps are fullscreen again.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="install" class="deep">
+    <div class="wrap two">
+      <div>
+        <h2>Before you install</h2>
+        <ul class="soft">
+          <li><strong>It is only for the AYN Thor.</strong> It was tested on one Thor, with firmware 1.0.0.377.</li>
+          <li><strong>It runs as root,</strong> through a service AYN ships with the Thor, and takes over placing the windows from Android.</li>
+          <li><strong>It is an early version.</strong> Expect rough edges, and save your game before you experiment.</li>
+        </ul>
+        <p><a href="https://github.com/Hiero/kirin/wiki/Safety-and-Privacy">What Kirin changes, and how it is undone</a></p>
+      </div>
+      <div>
+        <h2>Get started</h2>
+        <ol class="soft">
+          <li>Install the APK from the <a href="https://github.com/Hiero/kirin/releases/latest">latest release</a>.</li>
+          <li>Open Kirin and choose <strong>Start Kirin</strong>.</li>
+          <li>Press <kbd>Select</kbd> twice, then <kbd>Start</kbd>, and open two apps.</li>
+        </ol>
+        <p class="soft">Kirin doesn't start by itself after a reboot. The <a href="https://github.com/Hiero/kirin/wiki/Installation">install guide</a> has the details.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="plugins">
+    <div class="wrap two">
+      <div>
+        <h2>Plugins for the bar</h2>
+        <p class="soft" style="margin-top:16px">A plugin is a small script, and the first line it prints appears on the bar. This is a complete one:</p>
+        <pre><code># every: 60
+echo "Up $(($(cut -d. -f1 /proc/uptime) / 3600))h"</code></pre>
+        <p><a href="https://github.com/Hiero/kirin/wiki/Plugins">How to write and install one</a> · <a href="https://github.com/Hiero/kirin/tree/main/plugins">Examples and a template</a></p>
+      </div>
+      <div class="warning">
+        <h3>Plugins run as root</h3>
+        <p>A bad plugin can read your passwords, delete your files or break your Thor. Read every script before you install it, and don't install one you don't understand.</p>
+        <p>The Kirin project does not check, endorse or support third-party plugins, and is not responsible for them or for any damage or loss they cause. You install them at your own risk.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p><a href="https://github.com/Hiero/kirin/wiki">Documentation</a> · <a href="https://github.com/Hiero/kirin/issues">Report a problem</a> · <a href="https://github.com/Hiero/kirin/blob/main/LICENSE">GPL-3.0-or-later</a>, without any warranty</p>
+    <p>Developed with the help of AI coding assistants and tested on a real Thor. The icon was generated with a local image model, then traced.</p>
+    <p>Not affiliated with AYN or the niri project.</p>
+  </div>
+</footer>
+</body>
+</html>
