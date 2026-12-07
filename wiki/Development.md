@@ -2,7 +2,7 @@
 
 ## Build
 
-You need JDK 21 and the Android SDK (platform 35).
+You need JDK 21 and the Android SDK (platform 35). Set `ANDROID_HOME` to the SDK, or put `sdk.dir=` in `local.properties`.
 
 ```sh
 git clone https://github.com/Hiero/kirin
